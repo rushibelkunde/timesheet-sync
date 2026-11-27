@@ -1,0 +1,7 @@
+node_modules/
+.chrome-profile/
+.debug/
+
+# Personal data: each person's own settings and timesheet activities
+config.local.json
+timesheets/

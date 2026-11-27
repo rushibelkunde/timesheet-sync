@@ -1,0 +1,9 @@
+{
+  "hrmsUrl": "https://hrms.algorisys.com",
+  "debugPort": 9333,
+  "profileDir": ".chrome-profile",
+  "activityPrefix": "",
+  "activityJoiner": "\n",
+  "saveDelayMs": 1500,
+  "loginTimeoutSec": 300
+}

@@ -1,0 +1,17 @@
+{
+  "name": "timesheet-sync",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Fill the Algorisys HRMS monthly timesheet from Google Chat status messages",
+  "scripts": {
+    "open": "node scripts/hrms.mjs open",
+    "inspect": "node scripts/hrms.mjs inspect",
+    "fill": "node scripts/hrms.mjs fill",
+    "read": "node scripts/hrms.mjs read",
+    "render": "node scripts/hrms.mjs render"
+  },
+  "dependencies": {
+    "playwright-core": "1.49.1"
+  }
+}
