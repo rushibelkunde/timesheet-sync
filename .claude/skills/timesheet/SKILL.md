@@ -16,8 +16,8 @@ Do all of it without stopping to ask, unless a rule below says to ask. No extern
 ## 0. Setup check (every run, takes a second)
 
 From the project root:
-1. `node --version`. If Node is missing or older than v18, stop and ask the user to install Node.js LTS from nodejs.org. Still do steps 1–3 below, so the activities are saved.
-2. If `node_modules/playwright-core` does not exist, run `npm install`. It installs only `playwright-core` and downloads no browsers, because the script uses the installed Google Chrome.
+1. `node --version`. If Node is missing or older than v20, stop and ask the user to install Node.js LTS (v20 or newer) from nodejs.org. Still do steps 1–3 below, so the activities are saved.
+2. Always run `npm install --no-fund --no-audit`. It takes about 2 seconds when nothing changed, and it brings dependencies up to date after a `git pull`. It installs only `playwright-core` (kept at the latest version) and downloads no browsers, because the script uses the installed Google Chrome.
 3. Settings: `config.json` holds the shared defaults. Each person's own settings live in `config.local.json`, which git ignores. If that file or its `timesheetUrl` is missing, it's just a first run for this person. The script finds their timesheet link in the HRMS sidebar after they log in and saves it. If Chrome isn't found, ask for its path and put it in `config.local.json` as `"chromePath"`.
 
 On a first run, the person must log in to HRMS once in the Chrome window the script opens (see the login check in step 4).

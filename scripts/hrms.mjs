@@ -18,6 +18,22 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+if (Number(process.versions.node.split('.')[0]) < 20) {
+  console.error(`ERROR: Node.js ${process.versions.node} is too old. Install Node.js 20 or newer (LTS) from https://nodejs.org, then run "npm install".`);
+  process.exit(1);
+}
+
+// Refuse to run with a playwright-core that differs from package-lock.json (e.g. old install after a git pull).
+try {
+  const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
+  const want = lock.packages?.['node_modules/playwright-core']?.version;
+  const have = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules/playwright-core/package.json'), 'utf8')).version;
+  if (want && have !== want) {
+    console.error(`ERROR: playwright-core ${have} is installed but this project needs ${want}. Run "npm install" first.`);
+    process.exit(1);
+  }
+} catch { /* not installed yet: handled by the import below */ }
+
 let chromium;
 try {
   ({ chromium } = await import('playwright-core'));
@@ -126,26 +142,52 @@ function render(ym) {
 
 // ---------- browser ----------
 
+// Returns Chrome's version string if something is listening on the debugging port, else null.
+async function probePort(endpoint) {
+  try {
+    const res = await fetch(`${endpoint}/json/version`, { signal: AbortSignal.timeout(2000) });
+    return (await res.json()).Browser || 'unknown';
+  } catch { return null; }
+}
+
+async function attach(endpoint, browserVersion) {
+  try {
+    return await chromium.connectOverCDP(endpoint, { timeout: 15000 });
+  } catch (err) {
+    throw new Error(`Chrome (${browserVersion}) is running on port ${config.debugPort}, but Playwright could not connect to it: `
+      + `${err.message.split('\n')[0]}\nRun "npm install" to make sure the latest playwright-core is installed, then retry.`);
+  }
+}
+
 async function connect() {
   const endpoint = `http://127.0.0.1:${config.debugPort}`;
-  try {
-    return await chromium.connectOverCDP(endpoint, { timeout: 3000 });
-  } catch { /* not running yet */ }
+  const running = await probePort(endpoint);
+  if (running) return attach(endpoint, running);
 
-  console.log('Starting Chrome with the timesheet profile...');
-  spawn(chromePath(), [
+  const exe = chromePath();
+  console.log(`Starting Chrome (${exe}) with the timesheet profile...`);
+  let launchError = null;
+  const child = spawn(exe, [
     `--remote-debugging-port=${config.debugPort}`,
     `--user-data-dir=${path.join(ROOT, config.profileDir)}`,
     '--no-first-run',
     '--no-default-browser-check',
     startUrl(),
-  ], { detached: true, stdio: 'ignore' }).unref();
+  ], { detached: true, stdio: 'ignore' });
+  child.on('error', (err) => { launchError = err; });
+  child.unref();
 
   for (let i = 0; i < 30; i++) {
     await sleep(1000);
-    try { return await chromium.connectOverCDP(endpoint, { timeout: 3000 }); } catch { /* retry */ }
+    if (launchError) {
+      throw new Error(`Could not start Chrome at "${exe}": ${launchError.message}. Set the right "chromePath" in config.local.json.`);
+    }
+    const version = await probePort(endpoint);
+    if (version) return attach(endpoint, version);
   }
-  throw new Error(`Chrome did not open its debugging port ${config.debugPort}. Is another Chrome using .chrome-profile without it? Close that window and retry.`);
+  throw new Error(`Chrome started but its debugging port ${config.debugPort} never opened. Usually a Chrome window using `
+    + `.chrome-profile is already open (e.g. opened by hand); close it and retry. If port ${config.debugPort} is used by `
+    + `another app, set a different "debugPort" in config.local.json.`);
 }
 
 async function timesheetPage(browser) {

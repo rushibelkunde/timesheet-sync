@@ -3,7 +3,7 @@
 Fills the **Activities Performed** column of the Algorisys HRMS monthly timesheet from your Google Chat status messages (Status / BOD / NOON / EOD). No AI API key is needed: the agent in your editor (Claude Code, or Antigravity) writes the short activity lines, and a small script types them into HRMS.
 
 ## What you need
-- Node.js 18 or newer
+- Node.js 20 or newer
 - Google Chrome
 - Claude Code, or Antigravity
 
